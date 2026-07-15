@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Sistema de Sorteo de Hélices - Exterior</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            background: #0a0e1a;
+            min-height: 100vh;
+            width: 100vw;
+            overflow-x: hidden;
+            padding: 0.5rem;
+        }
+        
+        .container-main {
+            max-width: 1300px;
+            width: 100%;
+            min-height: 600px;
+            height: calc(100vh - 1rem);
+            max-height: 900px;
+            margin: 0 auto;
+            background: #141a2b;
+            border-radius: min(15px, 2vw);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), inset 0 0 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            border: 3px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            flex-direction: column;
+            padding: clamp(0.5rem, 2vw, 1.5rem);
+        }
+
+        @media (max-width: 480px) {
+            .container-main {
+                min-height: 500px;
+                border-radius: 10px;
+                padding: 0.5rem;
+                height: calc(100vh - 0.5rem);
+            }
+        }
+
+        @media (min-width: 481px) and (max-width: 768px) {
+            .container-main {
+                min-height: 600px;
+            }
+        }
+
+        @media (min-width: 1201px) {
+            .container-main {
+                max-width: 1400px;
+            }
+        }
+
+        /* LED VOZ */
+        .led-voz-container {
+            position: absolute;
+            top: clamp(10px, 3vw, 30px);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1500;
+        }
+        
+        .led-voz {
+            width: clamp(40px, 8vw, 80px);
+            height: clamp(40px, 8vw, 80px);
+            background: radial-gradient(circle, #ff2200, #cc0000);
+            border-radius: 50%;
+            position: relative;
+            border: 4px solid #fff;
+            box-shadow: 0 0 30px rgba(255, 34, 0, 0.9), 0 0 60px rgba(255, 34, 0, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .led-voz::before {
+            content: '🎤';
+            font-size: clamp(16px, 4vw, 32px);
+            color: white;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+        
+        .led-voz.active {
+            animation: ledPulse 0.5s ease-in-out infinite alternate;
+            box-shadow: 0 0 60px rgba(255, 34, 0, 1), 0 0 120px rgba(255, 34, 0, 0.8), 0 0 180px rgba(255, 34, 0, 0.4);
+        }
+        
+        @keyframes ledPulse {
+            0% { 
+                transform: scale(1);
+                background: radial-gradient(circle, #ff2200, #cc0000);
+            }
+            100% { 
+                transform: scale(1.2);
+                background: radial-gradient(circle, #ff4444, #ff0000);
+            }
+        }
+        
+        .resplandor-fondo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255, 34, 0, 0.4) 0%, transparent 70%);
+            border-radius: 50%;
+            opacity: 0;
+            z-index: -1;
+        }
+        
+        .led-voz.active + .resplandor-fondo {
+            opacity: 1;
+            animation: resplandorPulse 1s ease-in-out infinite alternate;
+        }
+        
+        @keyframes resplandorPulse {
+            0% { transform: translate(-50%, -50%) scale(0.8); }
+            100% { transform: translate(-50%, -50%) scale(1.2); }
+        }
+        
+        .indicador-voz {
+            position: absolute;
+            top: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #ff3300;
+            padding: clamp(4px, 1vw, 8px) clamp(8px, 2vw, 16px);
+            border-radius: clamp(4px, 1vw, 8px);
+            font-size: clamp(10px, 2.5vw, 14px);
+            font-weight: bold;
+            white-space: nowrap;
+            opacity: 0;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 51, 0, 0.5);
+        }
+        
+        .indicador-voz.active {
+            opacity: 1;
+            animation: indicadorBlink 0.8s ease-in-out infinite alternate;
+        }
+        
+        @keyframes indicadorBlink {
+            0% { color: #ff3300; }
+            100% { color: #ff8844; }
+        }
+
+        /* HEADER ROW */
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: clamp(50px, 12vw, 100px);
+            margin-bottom: clamp(10px, 3vw, 20px);
+            padding: 0 clamp(10px, 2vw, 20px);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        @media (max-width: 680px) {
+            .header-row {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+        
+        .tiros-container {
+            display: flex;
+            align-items: center;
+            gap: clamp(8px, 2vw, 15px);
+            background: rgba(255, 255, 255, 0.08);
+            padding: clamp(8px, 2vw, 15px);
+            border-radius: clamp(8px, 2vw, 15px);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .tiros-label {
+            color: #e0e0ff;
+            font-weight: bold;
+            font-size: clamp(12px, 3vw, 18px);
+            margin-right: clamp(5px, 1vw, 10px);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+        
+        .tiro-circle {
+            width: clamp(30px, 6vw, 50px);
+            height: clamp(30px, 6vw, 50px);
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #c0c0e0;
+            font-weight: bold;
+            font-size: clamp(12px, 3vw, 18px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .tiro-circle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .tiro-circle.active {
+            background: #00cc66;
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 204, 102, 0.8), 0 0 40px rgba(0, 204, 102, 0.4);
+            color: #fff;
+            transform: scale(1.15);
+        }
+        
+        .volumen-container {
+            display: flex;
+            align-items: center;
+            gap: clamp(8px, 2vw, 15px);
+            background: rgba(255, 255, 255, 0.08);
+            padding: clamp(8px, 2vw, 15px);
+            border-radius: clamp(8px, 2vw, 15px);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            min-width: 200px;
+        }
+
+        @media (max-width: 480px) {
+            .volumen-container {
+                min-width: 150px;
+            }
+        }
+        
+        .volumen-label {
+            color: #e0e0ff;
+            font-weight: bold;
+            font-size: clamp(10px, 2.5vw, 14px);
+            white-space: nowrap;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+        
+        .volumen-slider {
+            width: clamp(80px, 15vw, 150px);
+            height: clamp(6px, 1.5vw, 12px);
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: clamp(3px, 0.75vw, 6px);
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .volumen-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00cc66, #00ff88);
+            border-radius: clamp(3px, 0.75vw, 6px);
+            position: relative;
+            transition: width 0.1s ease;
+        }
+        
+        .volumen-handle {
+            position: absolute;
+            right: -6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: clamp(12px, 3vw, 24px);
+            height: clamp(12px, 3vw, 24px);
+            background: white;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+            border: 2px solid #00cc66;
+        }
+        
+        .volumen-percentage {
+            color: #e0e0ff;
+            font-weight: bold;
+            font-size: clamp(10px, 2.5vw, 14px);
+            min-width: 35px;
+        }
+
+        /* ESTADO PANEL */
+        .estado-panel {
+            background: rgba(0, 0, 0, 0.5);
+            padding: clamp(10px, 3vw, 20px);
+            margin: clamp(5px, 2vw, 15px) clamp(10px, 2vw, 20px);
+            border-radius: clamp(8px, 2vw, 15px);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .estado-title {
+            color: #e0e0ff;
+            font-size: clamp(14px, 3.5vw, 20px);
+            font-weight: bold;
+            margin-bottom: clamp(5px, 1vw, 10px);
+            text-align: center;
+        }
+        
+        .estado-info {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: clamp(11px, 2.5vw, 14px);
+            text-align: center;
+            line-height: 1.4;
+            flex-wrap: wrap;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            .estado-info {
+                flex-direction: column;
+                gap: 0.3rem;
+            }
+        }
+        
+        .estado-detenido { color: #ffdd44; text-shadow: 0 0 10px rgba(255, 221, 68, 0.5); }
+        .estado-sorteando { color: #33bbff; text-shadow: 0 0 10px rgba(51, 187, 255, 0.5); animation: estadoPulse 1s infinite; }
+        .estado-disparando { color: #ff3300; text-shadow: 0 0 10px rgba(255, 51, 0, 0.5); animation: estadoPulse 0.5s infinite; }
+        .estado-recuperando { color: #ff8800; text-shadow: 0 0 10px rgba(255, 136, 0, 0.5); animation: estadoPulse 0.8s infinite; }
+        .estado-finalizado { color: #00ff66; text-shadow: 0 0 10px rgba(0, 255, 102, 0.5); animation: estadoPulse 2s infinite; }
+        
+        @keyframes estadoPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .auto-reset-counter {
+            margin-top: clamp(5px, 1vw, 10px);
+            color: #ff6622;
+            font-size: clamp(12px, 3vw, 16px);
+            font-weight: bold;
+            text-align: center;
+            animation: counterBlink 1s infinite;
+            text-shadow: 0 0 10px rgba(255, 102, 34, 0.5);
+        }
+        
+        @keyframes counterBlink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.5; }
+        }
+
+        /* 5 HÉLICES EN LÍNEA HORIZONTAL */
+        .helices-container {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            gap: clamp(15px, 4vw, 40px);
+            padding: clamp(15px, 4vw, 30px);
+            flex: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 600px) {
+            .helices-container {
+                gap: clamp(10px, 3vw, 20px);
+                padding: 15px 10px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .helices-container {
+                gap: 8px;
+                padding: 10px 5px;
+            }
+        }
+        
+        .helice-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(5px, 1vw, 10px);
+        }
+        
+        .helice-icon {
+            width: clamp(65px, 14vw, 110px);
+            height: clamp(65px, 14vw, 110px);
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        
+        .helice-icon:hover {
+            transform: scale(1.08);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+        }
+        
+        .helice-icon.active {
+            border-color: #00ff88;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.8), 0 0 60px rgba(0, 255, 136, 0.4);
+            background: rgba(0, 255, 136, 0.15);
+            animation: heliceActive 0.8s ease-in-out infinite alternate;
+        }
+        
+        @keyframes heliceActive {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+        
+        .helice-icon.empty {
+            border-color: #ff3333;
+            background: rgba(255, 51, 51, 0.2);
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.4);
+        }
+        
+        .helice-icon.anulada {
+            border-color: #ff6600;
+            background: rgba(255, 102, 0, 0.25);
+            opacity: 0.7;
+        }
+        
+        .helice-icon.anulada::before {
+            content: '✖️';
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff3300;
+            color: white;
+            border-radius: 50%;
+            width: clamp(16px, 4vw, 24px);
+            height: clamp(16px, 4vw, 24px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(8px, 2vw, 12px);
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(255, 51, 0, 0.6);
+        }
+        
+        .helice-2palas {
+            width: clamp(40px, 8vw, 60px);
+            height: clamp(40px, 8vw, 60px);
+            position: relative;
+        }
+        
+        .pala1, .pala2 {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: clamp(30px, 6vw, 45px);
+            height: clamp(4px, 1vw, 6px);
+            background: linear-gradient(90deg, #888, #bbb);
+            border-radius: clamp(2px, 0.5vw, 3px);
+            transform-origin: center;
+        }
+        
+        .pala1 {
+            transform: translate(-50%, -50%) rotate(0deg);
+        }
+        
+        .pala2 {
+            transform: translate(-50%, -50%) rotate(90deg);
+        }
+        
+        .helice-centro {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: clamp(8px, 2vw, 12px);
+            height: clamp(8px, 2vw, 12px);
+            background: #aaa;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            box-shadow: 0 0 5px rgba(255,255,255,0.3);
+        }
+        
+        .helice-number {
+            color: #e0e0ff;
+            font-size: clamp(14px, 3vw, 20px);
+            font-weight: bold;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8), 0 0 10px rgba(255,255,255,0.1);
+        }
+
+        /* ANIMACIONES */
+        .helice-spinning .helice-2palas {
+            animation: heliceSpin 0.1s linear infinite;
+        }
+        
+        @keyframes heliceSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .helice-preparing-flight {
+            animation: preparingFlight 1s ease-in-out;
+        }
+        
+        @keyframes preparingFlight {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        
+        .helice-flying {
+            position: absolute;
+            z-index: 1000;
+            animation: flyAway 2s ease-out forwards;
+        }
+        
+        @keyframes flyAway {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            50% { transform: scale(1.5) rotate(180deg) translateY(-50px); opacity: 0.8; }
+            100% { transform: scale(2) rotate(360deg) translateY(-100px) translateX(200px); opacity: 0; }
+        }
+        
+        .helice-returning {
+            animation: returning 1.5s ease-in-out;
+        }
+        
+        @keyframes returning {
+            0% { transform: scale(2) rotate(360deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(180deg); opacity: 0.5; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        
+        .recovering {
+            animation: recovering 1s ease-in-out infinite;
+        }
+        
+        @keyframes recovering {
+            0%, 100% { border-color: #ff8800; }
+            50% { border-color: #ffcc00; }
+        }
+
+        /* EXPLOSION */
+        .explosion-effect {
+            position: absolute;
+            width: clamp(60px, 12vw, 100px);
+            height: clamp(60px, 12vw, 100px);
+            background: radial-gradient(circle, #ff4400, #ff8800, #ffcc00);
+            border-radius: 50%;
+            animation: explosion 0.8s ease-out forwards;
+            z-index: 999;
+            box-shadow: 0 0 40px rgba(255, 68, 0, 0.6);
+        }
+        
+        @keyframes explosion {
+            0% { transform: scale(0); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.8; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        /* CONTROLES INFERIORES */
+        .controls-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: clamp(10px, 3vw, 20px);
+            margin-top: auto;
+            gap: clamp(8px, 2vw, 15px);
+        }
+
+        @media (max-width: 600px) {
+            .controls-row {
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+            
+            .center-controls {
+                order: 2;
+            }
+            
+            .btn-sortear {
+                order: 1;
+            }
+            
+            .btn-disparar {
+                order: 3;
+            }
+        }
+        
+        .center-controls {
+            display: flex;
+            gap: clamp(8px, 2vw, 15px);
+            align-items: center;
+        }
+
+        .btn-sortear, .btn-disparar, .btn-reset, .btn-recupero {
+            padding: clamp(8px, 2vw, 15px) clamp(12px, 3vw, 25px);
+            border: none;
+            border-radius: clamp(8px, 2vw, 15px);
+            font-weight: bold;
+            font-size: clamp(12px, 2.5vw, 16px);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-height: clamp(40px, 8vw, 60px);
+        }
+        
+        .btn-sortear {
+            background: linear-gradient(135deg, #00cc66, #00994d);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 204, 102, 0.5);
+            flex: 1;
+            max-width: 150px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+        
+        .btn-sortear:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 204, 102, 0.6);
+        }
+        
+        .btn-sortear:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-disparar {
+            background: linear-gradient(135deg, #ff3300, #cc2900);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 51, 0, 0.5);
+            flex: 1;
+            max-width: 150px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+        
+        .btn-disparar:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 51, 0, 0.6);
+        }
+        
+        .btn-disparar:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-disparar.active {
+            animation: disparoActive 1s ease-in-out infinite alternate;
+        }
+        
+        @keyframes disparoActive {
+            0% { box-shadow: 0 4px 8px rgba(255, 51, 0, 0.3); }
+            100% { box-shadow: 0 8px 30px rgba(255, 51, 0, 0.8); }
+        }
+        
+        .btn-reset {
+            background: linear-gradient(135deg, #555, #333);
+            color: white;
+            width: clamp(40px, 8vw, 60px);
+            height: clamp(40px, 8vw, 60px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-reset:hover {
+            transform: rotate(180deg) scale(1.1);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .btn-recupero {
+            background: linear-gradient(135deg, #555, #333);
+            color: #aaa;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn-recupero:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        
+        .btn-recupero.available {
+            animation: recuperoAvailable 2s ease-in-out infinite;
+            background: linear-gradient(135deg, #ff6600, #ff8833);
+            color: white;
+            box-shadow: 0 2px 15px rgba(255, 102, 0, 0.6);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+        }
+        
+        @keyframes recuperoAvailable {
+            0%, 100% { transform: scale(1); box-shadow: 0 2px 15px rgba(255, 102, 0, 0.6); }
+            50% { transform: scale(1.05); box-shadow: 0 4px 25px rgba(255, 102, 0, 0.9); }
+        }
+
+        /* EFECTOS SONOROS */
+        .sound-wave {
+            position: absolute;
+            width: clamp(60px, 15vw, 100px);
+            height: clamp(60px, 15vw, 100px);
+            border: 3px solid #00ff88;
+            border-radius: 50%;
+            opacity: 0;
+            animation: soundPulse 0.6s ease-out;
+        }
+        
+        @keyframes soundPulse {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+        
+        .temp-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: white;
+            padding: clamp(8px, 2vw, 16px) clamp(16px, 4vw, 32px);
+            border-radius: clamp(6px, 1.5vw, 12px);
+            font-size: clamp(12px, 3vw, 18px);
+            font-weight: bold;
+            z-index: 3000;
+            animation: tempMessageShow 2s ease-in-out forwards;
+            text-align: center;
+            max-width: 80vw;
+            word-wrap: break-word;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+        }
+        
+        @keyframes tempMessageShow {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+
+        .helices-disponibles {
+            position: absolute;
+            bottom: clamp(10px, 2vw, 20px);
+            right: clamp(10px, 2vw, 20px);
+            background: rgba(0, 0, 0, 0.8);
+            color: #a0a0d0;
+            padding: clamp(4px, 1vw, 8px) clamp(8px, 2vw, 16px);
+            border-radius: clamp(4px, 1vw, 8px);
+            font-size: clamp(10px, 2vw, 14px);
+            font-weight: bold;
+            z-index: 1000;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @media (max-width: 480px) {
+            .helices-disponibles {
+                position: static;
+                margin-top: 0.5rem;
+                text-align: center;
+                border-radius: 6px;
+            }
+        }
+
+        @media (max-height: 500px) and (orientation: landscape) {
+            .container-main {
+                height: calc(100vh - 0.5rem);
+                padding: 0.25rem;
+            }
+            
+            .led-voz-container {
+                top: 5px;
+            }
+            
+            .header-row {
+                margin-top: 30px;
+                margin-bottom: 5px;
+            }
+            
+            .helices-container {
+                padding: 10px;
+                gap: 10px;
+            }
+            
+            .controls-row {
+                padding: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-main">
+        
+        <!-- LED VOZ -->
+        <div class="led-voz-container">
+            <div class="led-voz" id="ledVoz">
+                <div class="onda-sonido"></div>
+                <div class="onda-sonido"></div>
+                <div class="onda-sonido"></div>
+                <div class="onda-sonido"></div>
+            </div>
+            <div class="resplandor-fondo"></div>
+            <div class="indicador-voz" id="indicadorVoz">🎤 VOZ DETECTADA</div>
+        </div>
+        
+        <!-- Header: Tiros y Volumen -->
+        <div class="header-row">
+            <div class="tiros-container">
+                <span class="tiros-label">Tiros</span>
+                <div class="tiro-circle active" data-tiros="2">2</div>
+                <div class="tiro-circle" data-tiros="3">3</div>
+                <div class="tiro-circle" data-tiros="5">5</div>
+            </div>
+            
+            <div class="volumen-container">
+                <span class="volumen-label">VOLUMEN</span>
+                <div class="volumen-slider" id="volumeSlider">
+                    <div class="volumen-fill" id="volumeFill" style="width: 75%;">
+                        <div class="volumen-handle" id="volumeHandle"></div>
+                    </div>
+                </div>
+                <span class="volumen-percentage" id="volumePercentage">75%</span>
+            </div>
+        </div>
+        
+        <!-- Panel Estado -->
+        <div class="estado-panel">
+            <div class="estado-title">
+                ESTADO: <span id="estadoActual" class="estado-detenido">Detenido</span>
+            </div>
+            <div class="estado-info">
+                <span>Tiros: <strong id="tirosRestantes">2</strong></span>
+                <span>Hélices: <strong id="helicesDisponibles">5</strong></span>
+                <span>Modo: <strong id="modoActual">Hélices</strong></span>
+                <span id="recuperoInfo" style="display: none;color: #ff8800;">● RECUPERO DISPONIBLE</span>
+            </div>
+            <div id="autoResetCounter" class="auto-reset-counter" style="display: none;">
+                Auto-reset en: <span id="countdownTime">4</span>s
+            </div>
+        </div>
+        
+        <!-- 5 HÉLICES EN LÍNEA HORIZONTAL -->
+        <div class="helices-container">
+            <div class="helice-item">
+                <div class="helice-icon" data-helice="0">
+                    <div class="helice-2palas">
+                        <div class="pala1"></div>
+                        <div class="pala2"></div>
+                        <div class="helice-centro"></div>
+                    </div>
+                </div>
+                <span class="helice-number">1</span>
+            </div>
+            <div class="helice-item">
+                <div class="helice-icon" data-helice="1">
+                    <div class="helice-2palas">
+                        <div class="pala1"></div>
+                        <div class="pala2"></div>
+                        <div class="helice-centro"></div>
+                    </div>
+                </div>
+                <span class="helice-number">2</span>
+            </div>
+            <div class="helice-item">
+                <div class="helice-icon" data-helice="2">
+                    <div class="helice-2palas">
+                        <div class="pala1"></div>
+                        <div class="pala2"></div>
+                        <div class="helice-centro"></div>
+                    </div>
+                </div>
+                <span class="helice-number">3</span>
+            </div>
+            <div class="helice-item">
+                <div class="helice-icon" data-helice="3">
+                    <div class="helice-2palas">
+                        <div class="pala1"></div>
+                        <div class="pala2"></div>
+                        <div class="helice-centro"></div>
+                    </div>
+                </div>
+                <span class="helice-number">4</span>
+            </div>
+            <div class="helice-item">
+                <div class="helice-icon" data-helice="4">
+                    <div class="helice-2palas">
+                        <div class="pala1"></div>
+                        <div class="pala2"></div>
+                        <div class="helice-centro"></div>
+                    </div>
+                </div>
+                <span class="helice-number">5</span>
+            </div>
+        </div>
+        
+        <!-- Controles Inferiores -->
+        <div class="controls-row">
+            <button class="btn-sortear" id="btnSortear">SORTEAR</button>
+            
+            <div class="center-controls">
+                <button class="btn-reset" id="btnReset">R</button>
+                <button class="btn-recupero" id="btnRecupero" disabled>RECUPERO</button>
+            </div>
+            
+            <button class="btn-disparar" id="btnDisparar">DISPARAR</button>
+        </div>
+
+        <div class="helices-disponibles" id="indicadorHelices">
+            Click: ANULAR ✖️ / HABILITAR ✅
+        </div>
+    </div>
+
+    <script>
+        // Estado del sistema
+        let sistemState = {
+            estado: 'Detenido',
+            tirosRestantes: 2,
+            modoTiros: 2,
+            heliceActiva: -1,
+            helicesVoladas: [],
+            helicesUsadas: [],
+            helicesAnuladas: [],
+            sorteoActivo: false,
+            volumen: 75,
+            ultimaHeliceDisparada: null,
+            modoCompletado: false,
+            recuperoDisponible: false,
+            vozDetectada: false
+        };
+
+        let sorteoInterval = null;
+        let isDraggingVolume = false;
+        let autoResetInterval = null;
+        let autoResetCounter = 4;
+        let ledVozTimeout = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            setupVolumeSlider();
+            setupHeliceClicks();
+            updateDisplay();
+            adaptarInterfazTamaño();
+        });
+
+        function adaptarInterfazTamaño() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            console.log(`Pantalla: ${width}x${height}`);
+            
+            if (width <= 480) {
+                console.log('Modo móvil pequeño');
+            } else if (width <= 768) {
+                console.log('Modo tablet pequeña');
+            } else if (width <= 1024) {
+                console.log('Modo tablet grande');
+            } else {
+                console.log('Modo desktop');
+            }
+        }
+
+        window.addEventListener('resize', adaptarInterfazTamaño);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(adaptarInterfazTamaño, 100);
+        });
+
+        function setupEventListeners() {
+            document.getElementById('btnSortear').onclick = iniciarSorteo;
+            document.getElementById('btnDisparar').onclick = ejecutarDisparo;
+            document.getElementById('btnReset').onclick = resetSistema;
+            document.getElementById('btnRecupero').onclick = recuperarHelice;
+
+            document.querySelectorAll('.tiro-circle').forEach(circle => {
+                circle.onclick = () => cambiarTiros(parseInt(circle.dataset.tiros));
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    simularDeteccionVoz();
+                }
+            });
+
+            document.getElementById('ledVoz').onclick = simularDeteccionVoz;
+        }
+
+        function setupHeliceClicks() {
+            document.querySelectorAll('.helice-icon').forEach((helice, index) => {
+                helice.onclick = () => toggleHeliceAnulada(index);
+            });
+        }
+
+        function toggleHeliceAnulada(heliceIndex) {
+            if (sistemState.sorteoActivo || 
+                sistemState.helicesVoladas.includes(heliceIndex) ||
+                sistemState.estado === 'Disparando' || 
+                sistemState.estado === 'Recuperando') {
+                showTempMessage('No se puede modificar durante el sorteo');
+                return;
+            }
+
+            const isAnulada = sistemState.helicesAnuladas.includes(heliceIndex);
+            const heliceElement = document.querySelector(`[data-helice="${heliceIndex}"]`);
+
+            if (isAnulada) {
+                const indexAnulada = sistemState.helicesAnuladas.indexOf(heliceIndex);
+                sistemState.helicesAnuladas.splice(indexAnulada, 1);
+                heliceElement.classList.remove('anulada');
+                showTempMessage(`✅ Hélice ${heliceIndex + 1} HABILITADA`);
+            } else {
+                sistemState.helicesAnuladas.push(heliceIndex);
+                heliceElement.classList.add('anulada');
+                showTempMessage(`✖️ Hélice ${heliceIndex + 1} ANULADA`);
+            }
+
+            updateDisplay();
+            createClickEffect(heliceElement, !isAnulada);
+        }
+
+        function createClickEffect(heliceElement, isAnulando) {
+            const effect = document.createElement('div');
+            effect.style.position = 'absolute';
+            effect.style.top = '50%';
+            effect.style.left = '50%';
+            effect.style.transform = 'translate(-50%, -50%)';
+            effect.style.width = '60px';
+            effect.style.height = '60px';
+            effect.style.borderRadius = '50%';
+            effect.style.border = isAnulando ? '3px solid #ff3300' : '3px solid #00cc66';
+            effect.style.background = isAnulando ? 'rgba(255, 51, 0, 0.2)' : 'rgba(0, 204, 102, 0.2)';
+            effect.style.pointerEvents = 'none';
+            effect.style.zIndex = '100';
+            effect.style.animation = 'clickEffect 0.6s ease-out forwards';
+
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes clickEffect {
+                    0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+                    100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+
+            heliceElement.appendChild(effect);
+
+            setTimeout(() => {
+                if (effect.parentNode) effect.parentNode.removeChild(effect);
+                document.head.removeChild(style);
+            }, 600);
+        }
+
+        function getHelicesDisponibles() {
+            const disponibles = [];
+            for (let i = 0; i < 5; i++) {
+                if (!sistemState.helicesVoladas.includes(i) && 
+                    !sistemState.helicesAnuladas.includes(i)) {
+                    disponibles.push(i);
+                }
+            }
+            return disponibles;
+        }
+
+        function simularDeteccionVoz() {
+            if (sistemState.vozDetectada) return;
+
+            sistemState.vozDetectada = true;
+            activarLedVoz();
+
+            if (sistemState.sorteoActivo) {
+                setTimeout(() => {
+                    ejecutarDisparo();
+                }, 300);
+            }
+
+            setTimeout(() => {
+                sistemState.vozDetectada = false;
+                desactivarLedVoz();
+            }, 2000);
+        }
+
+        function activarLedVoz() {
+            const led = document.getElementById('ledVoz');
+            const indicador = document.getElementById('indicadorVoz');
+            led.classList.add('active');
+            indicador.classList.add('active');
+            createIntenseVoiceWave();
+        }
+
+        function desactivarLedVoz() {
+            const led = document.getElementById('ledVoz');
+            const indicador = document.getElementById('indicadorVoz');
+            led.classList.remove('active');
+            indicador.classList.remove('active');
+        }
+
+        function createIntenseVoiceWave() {
+            const container = document.querySelector('.container-main');
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    const voiceWave = document.createElement('div');
+                    voiceWave.className = 'sound-wave';
+                    voiceWave.style.left = '50%';
+                    voiceWave.style.top = '20%';
+                    voiceWave.style.transform = 'translateX(-50%)';
+                    voiceWave.style.borderColor = '#ff0000';
+                    voiceWave.style.borderWidth = '4px';
+                    voiceWave.style.zIndex = '1400';
+                    container.appendChild(voiceWave);
+                    setTimeout(() => {
+                        if (voiceWave.parentNode) {
+                            container.removeChild(voiceWave);
+                        }
+                    }, 600);
+                }, i * 200);
+            }
+        }
+
+        function setupVolumeSlider() {
+            const slider = document.getElementById('volumeSlider');
+            const handle = document.getElementById('volumeHandle');
+
+            function updateVolume(clientX) {
+                const rect = slider.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const percentage = Math.max(0, Math.min(100, (x / rect.width) * 100));
+                setVolume(percentage);
+            }
+
+            slider.onclick = (e) => {
+                if (!isDraggingVolume) updateVolume(e.clientX);
+            };
+
+            handle.onmousedown = (e) => {
+                isDraggingVolume = true;
+                e.preventDefault();
+            };
+
+            document.onmousemove = (e) => {
+                if (isDraggingVolume) updateVolume(e.clientX);
+            };
+
+            document.onmouseup = () => {
+                isDraggingVolume = false;
+            };
+
+            handle.ontouchstart = (e) => {
+                isDraggingVolume = true;
+                e.preventDefault();
+            };
+
+            document.ontouchmove = (e) => {
+                if (isDraggingVolume) {
+                    e.preventDefault();
+                    updateVolume(e.touches[0].clientX);
+                }
+            };
+
+            document.ontouchend = () => {
+                isDraggingVolume = false;
+            };
+        }
+
+        function setVolume(percentage) {
+            sistemState.volumen = Math.round(percentage);
+            document.getElementById('volumeFill').style.width = sistemState.volumen + '%';
+            document.getElementById('volumePercentage').textContent = sistemState.volumen + '%';
+        }
+
+        function showTempMessage(message, duration = 2000) {
+            const messageEl = document.createElement('div');
+            messageEl.className = 'temp-message';
+            messageEl.textContent = message;
+            document.body.appendChild(messageEl);
+            setTimeout(() => {
+                if (messageEl.parentNode) {
+                    messageEl.parentNode.removeChild(messageEl);
+                }
+            }, duration);
+        }
+
+        function iniciarAutoReset() {
+            autoResetCounter = 4;
+            const counterEl = document.getElementById('autoResetCounter');
+            const timeEl = document.getElementById('countdownTime');
+            counterEl.style.display = 'block';
+            timeEl.textContent = autoResetCounter;
+            
+            autoResetInterval = setInterval(() => {
+                autoResetCounter--;
+                timeEl.textContent = autoResetCounter;
+                if (autoResetCounter <= 0) {
+                    clearInterval(autoResetInterval);
+                    autoResetInterval = null;
+                    counterEl.style.display = 'none';
+                    if (sistemState.modoCompletado && sistemState.tirosRestantes <= 0) {
+                        showTempMessage('¡Auto-Reset activado!');
+                        setTimeout(() => {
+                            resetSistema();
+                        }, 500);
+                    }
+                }
+            }, 1000);
+        }
+
+        function detenerAutoReset() {
+            if (autoResetInterval) {
+                clearInterval(autoResetInterval);
+                autoResetInterval = null;
+                document.getElementById('autoResetCounter').style.display = 'none';
+            }
+        }
+
+        function cambiarTiros(nuevoTiros) {
+            if (sistemState.estado !== 'Detenido') {
+                showTempMessage('No se puede cambiar durante el sorteo');
+                return;
+            }
+            sistemState.modoTiros = nuevoTiros;
+            sistemState.tirosRestantes = nuevoTiros;
+            document.querySelectorAll('.tiro-circle').forEach(circle => {
+                circle.classList.remove('active');
+                if (parseInt(circle.dataset.tiros) === nuevoTiros) {
+                    circle.classList.add('active');
+                }
+            });
+            resetSistema();
+        }
+
+        function iniciarSorteo() {
+            if (sistemState.tirosRestantes <= 0) {
+                showTempMessage('No quedan tiros disponibles');
+                return;
+            }
+            const helicesDisponibles = getHelicesDisponibles();
+            if (helicesDisponibles.length === 0) {
+                showTempMessage('No hay hélices disponibles');
+                return;
+            }
+            if (!sistemState.sorteoActivo) {
+                detenerAutoReset();
+                sistemState.estado = 'Sorteando';
+                sistemState.sorteoActivo = true;
+                sistemState.heliceActiva = -1;
+                updateDisplay();
+                startHelicesSpinning();
+                createSoundWave();
+                sorteoInterval = setInterval(() => {
+                    animarSorteo();
+                }, 150);
+                showTempMessage('🎤 Diga "DISPARO" o presione ESPACIO', 3000);
+            }
+        }
+
+        function createSoundWave() {
+            const container = document.querySelector('.container-main');
+            const soundWave = document.createElement('div');
+            soundWave.className = 'sound-wave';
+            soundWave.style.left = '50%';
+            soundWave.style.top = '40%';
+            soundWave.style.transform = 'translateX(-50%)';
+            container.appendChild(soundWave);
+            setTimeout(() => {
+                if (soundWave.parentNode) {
+                    container.removeChild(soundWave);
+                }
+            }, 600);
+        }
+
+        function startHelicesSpinning() {
+            document.querySelectorAll('.helice-2palas').forEach((helice, index) => {
+                if (!sistemState.helicesUsadas.includes(index) && 
+                    !sistemState.helicesAnuladas.includes(index)) {
+                    helice.parentNode.classList.add('helice-spinning');
+                }
+            });
+        }
+
+        function animarSorteo() {
+            document.querySelectorAll('.helice-icon').forEach(icon => {
+                if (!icon.classList.contains('empty') && !icon.classList.contains('anulada')) {
+                    icon.classList.remove('active');
+                }
+            });
+            const helicesDisponibles = getHelicesDisponibles();
+            if (helicesDisponibles.length === 0) return;
+            const currentIndex = helicesDisponibles.indexOf(sistemState.heliceActiva);
+            const nextIndex = (currentIndex + 1) % helicesDisponibles.length;
+            sistemState.heliceActiva = helicesDisponibles[nextIndex];
+            const heliceActual = document.querySelector(`[data-helice="${sistemState.heliceActiva}"]`);
+            if (heliceActual && !sistemState.helicesUsadas.includes(sistemState.heliceActiva) &&
+                !sistemState.helicesAnuladas.includes(sistemState.heliceActiva)) {
+                heliceActual.classList.add('active');
+            }
+        }
+
+        function ejecutarDisparo() {
+            if (!sistemState.sorteoActivo) {
+                showTempMessage('Debe iniciar el sorteo primero');
+                return;
+            }
+            const helicesDisponibles = getHelicesDisponibles();
+            if (helicesDisponibles.length === 0) {
+                showTempMessage('No hay hélices disponibles');
+                return;
+            }
+            detenerSorteo();
+            sistemState.estado = 'Disparando';
+            updateDisplay();
+            const heliceSeleccionada = document.querySelector(`[data-helice="${sistemState.heliceActiva}"]`);
+            heliceSeleccionada.classList.add('helice-preparing-flight');
+            heliceSeleccionada.classList.remove('active');
+
+            setTimeout(() => {
+                makeHeliceFly(heliceSeleccionada, sistemState.heliceActiva);
+                sistemState.ultimaHeliceDisparada = sistemState.heliceActiva;
+                sistemState.helicesUsadas.push(sistemState.heliceActiva);
+                sistemState.helicesVoladas.push(sistemState.heliceActiva);
+                sistemState.tirosRestantes--;
+                sistemState.recuperoDisponible = true;
+                heliceSeleccionada.classList.add('empty');
+                heliceSeleccionada.querySelector('.helice-2palas').style.display = 'none';
+                createExplosionEffect(heliceSeleccionada);
+
+                setTimeout(() => {
+                    const helicesRestantes = getHelicesDisponibles();
+                    if (sistemState.tirosRestantes <= 0 || helicesRestantes.length === 0) {
+                        sistemState.estado = 'Finalizado';
+                        sistemState.modoCompletado = true;
+                        showTempMessage('¡Modo completado! Auto-reset en 4 segundos...');
+                        setTimeout(() => {
+                            iniciarAutoReset();
+                        }, 1000);
+                    } else {
+                        sistemState.estado = 'Detenido';
+                        sistemState.sorteoActivo = false;
+                    }
+                    updateDisplay();
+                }, 1000);
+            }, 1000);
+        }
+
+        function makeHeliceFly(heliceContainer, heliceIndex) {
+            const flyingHelice = document.createElement('div');
+            flyingHelice.className = 'helice-flying';
+            const rect = heliceContainer.getBoundingClientRect();
+            const containerRect = document.querySelector('.container-main').getBoundingClientRect();
+            flyingHelice.style.left = (rect.left - containerRect.left) + 'px';
+            flyingHelice.style.top = (rect.top - containerRect.top) + 'px';
+            flyingHelice.style.width = heliceContainer.offsetWidth + 'px';
+            flyingHelice.style.height = heliceContainer.offsetHeight + 'px';
+            const heliceVoladora = document.createElement('div');
+            heliceVoladora.className = 'helice-2palas';
+            heliceVoladora.innerHTML = `
+                <div class="pala1"></div>
+                <div class="pala2"></div>
+                <div class="helice-centro"></div>
+            `;
+            flyingHelice.appendChild(heliceVoladora);
+            document.querySelector('.container-main').appendChild(flyingHelice);
+            setTimeout(() => {
+                if (flyingHelice.parentNode) {
+                    flyingHelice.parentNode.removeChild(flyingHelice);
+                }
+            }, 2000);
+        }
+
+        function createExplosionEffect(heliceContainer) {
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion-effect';
+            const rect = heliceContainer.getBoundingClientRect();
+            const containerRect = document.querySelector('.container-main').getBoundingClientRect();
+            explosion.style.left = (rect.left - containerRect.left - 10) + 'px';
+            explosion.style.top = (rect.top - containerRect.top - 10) + 'px';
+            document.querySelector('.container-main').appendChild(explosion);
+            setTimeout(() => {
+                if (explosion.parentNode) {
+                    explosion.parentNode.removeChild(explosion);
+                }
+            }, 800);
+        }
+
+        function recuperarHelice() {
+            if (sistemState.ultimaHeliceDisparada === null || !sistemState.recuperoDisponible) {
+                showTempMessage('No hay hélice para recuperar');
+                return;
+            }
+            detenerAutoReset();
+            const heliceIndex = sistemState.ultimaHeliceDisparada;
+            const heliceContainer = document.querySelector(`[data-helice="${heliceIndex}"]`);
+            sistemState.estado = 'Recuperando';
+            heliceContainer.classList.add('recovering');
+            updateDisplay();
+            showTempMessage(`Recuperando hélice ${heliceIndex + 1}...`);
+            
+            setTimeout(() => {
+                hacerRegresarHelice(heliceIndex);
+                const indexVoladas = sistemState.helicesVoladas.indexOf(heliceIndex);
+                if (indexVoladas > -1) {
+                    sistemState.helicesVoladas.splice(indexVoladas, 1);
+                }
+                const indexUsadas = sistemState.helicesUsadas.indexOf(heliceIndex);
+                if (indexUsadas > -1) {
+                    sistemState.helicesUsadas.splice(indexUsadas, 1);
+                }
+                sistemState.tirosRestantes++;
+                sistemState.ultimaHeliceDisparada = null;
+                sistemState.recuperoDisponible = false;
+                sistemState.modoCompletado = false;
+                sistemState.estado = 'Detenido';
+                heliceContainer.classList.remove('recovering');
+                updateDisplay();
+                showTempMessage(`¡Hélice ${heliceIndex + 1} recuperada!`);
+            }, 1000);
+        }
+
+        function hacerRegresarHelice(heliceIndex) {
+            const heliceContainer = document.querySelector(`[data-helice="${heliceIndex}"]`);
+            const helice2palas = heliceContainer.querySelector('.helice-2palas');
+            helice2palas.style.display = 'block';
+            heliceContainer.classList.remove('empty');
+            heliceContainer.classList.add('helice-returning');
+            setTimeout(() => {
+                heliceContainer.classList.remove('helice-returning', 'helice-preparing-flight');
+            }, 1500);
+        }
+
+        function detenerSorteo() {
+            if (sorteoInterval) {
+                clearInterval(sorteoInterval);
+                sorteoInterval = null;
+            }
+            document.querySelectorAll('.helice-icon').forEach((icon, index) => {
+                if (!sistemState.helicesUsadas.includes(index)) {
+                    icon.classList.remove('helice-spinning');
+                }
+            });
+            sistemState.sorteoActivo = false;
+        }
+
+        function resetSistema() {
+            detenerSorteo();
+            detenerAutoReset();
+            sistemState.vozDetectada = false;
+            desactivarLedVoz();
+            sistemState.estado = 'Detenido';
+            sistemState.tirosRestantes = sistemState.modoTiros;
+            sistemState.heliceActiva = -1;
+            sistemState.helicesUsadas = [];
+            sistemState.helicesVoladas = [];
+            sistemState.helicesAnuladas = [];
+            sistemState.sorteoActivo = false;
+            sistemState.ultimaHeliceDisparada = null;
+            sistemState.modoCompletado = false;
+            sistemState.recuperoDisponible = false;
+
+            document.querySelectorAll('.helice-icon').forEach(icon => {
+                icon.classList.remove('active', 'empty', 'recovering', 'helice-spinning', 
+                    'helice-preparing-flight', 'helice-returning', 'anulada');
+                const helice = icon.querySelector('.helice-2palas');
+                helice.style.display = 'block';
+            });
+            updateDisplay();
+            showTempMessage('✅ Sistema reseteado');
+        }
+
+        function updateDisplay() {
+            const estadoEl = document.getElementById('estadoActual');
+            estadoEl.textContent = sistemState.estado;
+            estadoEl.className = `estado-${sistemState.estado.toLowerCase()}`;
+            document.getElementById('tirosRestantes').textContent = sistemState.tirosRestantes;
+            const helicesDisponibles = getHelicesDisponibles();
+            document.getElementById('helicesDisponibles').textContent = helicesDisponibles.length;
+
+            const btnSortear = document.getElementById('btnSortear');
+            const btnDisparar = document.getElementById('btnDisparar');
+            const btnRecupero = document.getElementById('btnRecupero');
+
+            btnSortear.disabled = sistemState.sorteoActivo || sistemState.tirosRestantes <= 0 || helicesDisponibles.length === 0;
+            btnDisparar.disabled = !sistemState.sorteoActivo;
+            btnDisparar.classList.toggle('active', sistemState.sorteoActivo);
+            btnRecupero.disabled = !sistemState.recuperoDisponible;
+            btnRecupero.classList.toggle('available', sistemState.recuperoDisponible);
+
+            const recuperoInfo = document.getElementById('recuperoInfo');
+            recuperoInfo.style.display = sistemState.recuperoDisponible ? 'inline' : 'none';
+        }
+    </script>
+</body>
+</html>
